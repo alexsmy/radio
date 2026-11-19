@@ -1,0 +1,182 @@
+:root {
+    --glass-bg: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    --glass-blur: blur(12px);
+    --primary-color: #fff;
+    --accent-color: #a1c4fd;
+    --text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    
+    /* --- VIBE ANIMATION VARIABLES --- */
+    /* Плавная кривая: быстрое начало, очень мягкая остановка */
+    --vibe-ease: cubic-bezier(0.2, 0.8, 0.2, 1); 
+    /* Пружинистая кривая для акцентов */
+    --vibe-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Базовая длительность переходов */
+    --vibe-duration: 0.5s;
+    --vibe-duration-short: 0.3s;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    /* Используем dvh для корректной высоты на мобильных с адресной строкой */
+    min-height: 100dvh; 
+    /* Базовый темный фон, поверх которого будут пятна */
+    background-color: #050510;
+    color: var(--primary-color);
+    /* Разрешаем вертикальный скролл, если контент не влезает */
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* --- DYNAMIC BACKGROUND SYSTEM --- */
+
+#dynamic-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: hidden;
+    background: #0a0a1a; /* Страховочный цвет до инициализации JS */
+    contain: layout paint;
+    isolation: isolate; /* screen-смешивание не выходит за пределы фона */
+}
+
+/* Два слоя подложки для медленного кроссфейда: меняется только opacity,
+   поэтому нет постоянной перерисовки всего экрана. */
+.bg-base {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+}
+
+/* Пятна: мягкий край задаёт статичная радиальная маска (замена blur),
+   анимируются только background-color и transform. Размер меняется через
+   scale, поэтому нет layout/paint из-за width/height. mix-blend-mode: screen
+   возвращает прежнее взаимное сложение цветов. */
+.bg-blob {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 110vmin;
+    height: 110vmin;
+    border-radius: 50%;
+    opacity: 0.65;
+    pointer-events: none;
+    will-change: transform;
+    transform-origin: 0 0;
+    transform: translate3d(-50vw, -50vh, 0) scale(0.5);
+    contain: layout paint;
+    backface-visibility: hidden;
+    mix-blend-mode: screen;
+    -webkit-mask-image: radial-gradient(circle closest-side,
+        rgba(0, 0, 0, 0.95) 0%,
+        rgba(0, 0, 0, 0.945) 5%,
+        rgba(0, 0, 0, 0.931) 10%,
+        rgba(0, 0, 0, 0.908) 15%,
+        rgba(0, 0, 0, 0.876) 20%,
+        rgba(0, 0, 0, 0.835) 25%,
+        rgba(0, 0, 0, 0.787) 30%,
+        rgba(0, 0, 0, 0.732) 35%,
+        rgba(0, 0, 0, 0.67) 40%,
+        rgba(0, 0, 0, 0.604) 45%,
+        rgba(0, 0, 0, 0.534) 50%,
+        rgba(0, 0, 0, 0.462) 55%,
+        rgba(0, 0, 0, 0.389) 60%,
+        rgba(0, 0, 0, 0.317) 65%,
+        rgba(0, 0, 0, 0.247) 70%,
+        rgba(0, 0, 0, 0.182) 75%,
+        rgba(0, 0, 0, 0.123) 80%,
+        rgba(0, 0, 0, 0.073) 85%,
+        rgba(0, 0, 0, 0.034) 90%,
+        rgba(0, 0, 0, 0.009) 95%,
+        transparent 100%);
+    mask-image: radial-gradient(circle closest-side,
+        rgba(0, 0, 0, 0.95) 0%,
+        rgba(0, 0, 0, 0.945) 5%,
+        rgba(0, 0, 0, 0.931) 10%,
+        rgba(0, 0, 0, 0.908) 15%,
+        rgba(0, 0, 0, 0.876) 20%,
+        rgba(0, 0, 0, 0.835) 25%,
+        rgba(0, 0, 0, 0.787) 30%,
+        rgba(0, 0, 0, 0.732) 35%,
+        rgba(0, 0, 0, 0.67) 40%,
+        rgba(0, 0, 0, 0.604) 45%,
+        rgba(0, 0, 0, 0.534) 50%,
+        rgba(0, 0, 0, 0.462) 55%,
+        rgba(0, 0, 0, 0.389) 60%,
+        rgba(0, 0, 0, 0.317) 65%,
+        rgba(0, 0, 0, 0.247) 70%,
+        rgba(0, 0, 0, 0.182) 75%,
+        rgba(0, 0, 0, 0.123) 80%,
+        rgba(0, 0, 0, 0.073) 85%,
+        rgba(0, 0, 0, 0.034) 90%,
+        rgba(0, 0, 0, 0.009) 95%,
+        transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-base,
+    .bg-blob {
+        will-change: auto;
+    }
+}
+
+.main-container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+    padding: 1rem;
+    /* Добавляем отступ снизу для мобильных, чтобы контент не прилипал к краю */
+    margin: auto 0; 
+}
+
+h1.glass-text {
+    font-size: 2.5rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: var(--text-shadow);
+    background: linear-gradient(to bottom, #fff, #e0e0e0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+/* Общие стили для скроллбара */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
