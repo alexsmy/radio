@@ -233,20 +233,25 @@ export async function startStationPlayback({
     radioPlayer.src = stationUrl;
     radioPlayer.load();
 
+    // Важно для iOS Safari: граф Web Audio и play() запускаются синхронно
+    // в обработчике жеста пользователя, до любых await.
+    setupAudioAnalyser(radioPlayer);
+    const resumePromise = resumeAudioContext();
+    const playPromise = playWithTimeout(radioPlayer);
+    playPromise.catch(() => {});
     try {
         await waitForMediaReady(radioPlayer);
         if (requestId !== playbackRequestId) {
             return false;
         }
 
-        setupAudioAnalyser(radioPlayer);
-        await resumeAudioContext();
+        await resumePromise;
         if (requestId !== playbackRequestId) {
             return false;
         }
 
         syncVolumeToGain(radioPlayer);
-        await playWithTimeout(radioPlayer);
+        await playPromise;
         if (requestId !== playbackRequestId) {
             return false;
         }

@@ -21,7 +21,26 @@ function getOrCreateContext() {
     }
 
     audioContext = new AudioContextClass();
+    watchAudioContext(audioContext);
     return audioContext;
+}
+
+// iOS Safari может переключить AudioContext в состояние interrupted/suspended
+// (смена приложения, экран и т.п.). Автоматически пробуем его возобновить.
+function watchAudioContext(context) {
+    if (!context || context.__radioAutoResumeWatch) {
+        return;
+    }
+    context.__radioAutoResumeWatch = true;
+
+    const react = () => {
+        if (context.state === "suspended" || context.state === "interrupted") {
+            resumeAudioContext().catch(() => {});
+        }
+    };
+
+    context.addEventListener("statechange", react);
+    document.addEventListener("visibilitychange", react);
 }
 
 function safeDisconnect(node) {
@@ -121,7 +140,7 @@ async function ensureContextRunning() {
         return null;
     }
 
-    if (context.state === "suspended") {
+    if (context.state === "suspended" || context.state === "interrupted") {
         if (!resumePromise) {
             resumePromise = context.resume().catch((error) => {
                 console.warn("AudioContext resume failed:", error);
@@ -193,7 +212,7 @@ export function setupAudioAnalyser(radioPlayer) {
 
 export function unlockAudioContext() {
     const context = getOrCreateContext();
-    if (context && context.state === "suspended") {
+    if (context && (context.state === "suspended" || context.state === "interrupted")) {
         context.resume().catch((error) => {
             console.warn("Unlock failed:", error);
         });

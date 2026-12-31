@@ -105,15 +105,20 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
             return;
         }
 
+        // «Стоп» реально останавливает поток: отключаем источник,
+        // а не оставляем поток продолжать качаться в фоне.
         radioPlayer.pause();
         try {
             radioPlayer.currentTime = 0;
         } catch (error) {
             // Живые потоки часто не поддерживают seek — таймер всё равно сбрасываем.
         }
+        radioPlayer.removeAttribute("src");
+        radioPlayer.load();
         timerDisplay.textContent = "00:00";
         updatePlayButton();
-        setPlaybackState("paused");
+        resetSelectedStationUI();
+        setPlaybackState("idle");
     });
 
     // v2: заполнение полосы громкости до положения бегунка
@@ -163,7 +168,8 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
     radioPlayer.addEventListener("pause", () => {
         updatePlayButton();
         const state = document.body.dataset.playback;
-        if (state !== "loading" && state !== "error") {
+        // Пауза от «Стоп» (после удаления src) не должна переключать idle обратно на paused.
+        if (state === "playing" || state === "paused") {
             setPlaybackState("paused");
         }
     });

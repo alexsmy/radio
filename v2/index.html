@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Vibe Radio 🎵</title>
     <meta name="theme-color" content="#0a0a1a">
 
@@ -25,23 +25,7 @@
 
     <div class="app" id="app">
         <h1 class="sr-only">Vibe Radio</h1>
-
-        <header class="topbar">
-            <div class="brand-pill">
-                <span class="brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                        <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>
-                    </svg>
-                </span>
-                <span class="brand-name">Vibe Radio</span>
-            </div>
-            <div class="onair-pill" id="onair-pill">
-                <span class="onair-dot" aria-hidden="true"></span>
-                <span class="onair-label onair-label--live">В эфире</span>
-                <span class="onair-label onair-label--loading">Подключение…</span>
-            </div>
-            <p class="sr-only" id="playback-status" role="status" aria-live="polite"></p>
-        </header>
+        <p class="sr-only" id="playback-status" role="status" aria-live="polite"></p>
 
         <main class="stage">
             <section class="hero" aria-label="Плеер радио">
