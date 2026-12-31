@@ -1,8 +1,9 @@
-import { Icons } from "./icons.js?v=20261119";
-import { Haptics } from "./interactions.js?v=20261119";
-import { setPlaybackVolume } from "./audio.js?v=20261119";
+import { Icons } from "./icons.js?v=20261231";
+import { Haptics } from "./interactions.js?v=20261231";
+import { setPlaybackVolume } from "./audio.js?v=20261231";
+import { setPlaybackState, cancelPendingPlayback, resetSelectedStationUI } from "./playback.js?v=20261231";
 
-export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volumeIcon, timerDisplay, radioLogo }) {
+export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volumeIcon, timerDisplay }) {
 
     function formatTime(seconds) {
         const m = Math.floor(seconds / 60);
@@ -11,16 +12,18 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
     }
 
     function updatePlayButton() {
-        if (radioPlayer.paused) {
+        const isPlaying = !radioPlayer.paused;
+
+        if (!isPlaying) {
             btnPlay.innerHTML = Icons.play;
             btnPlay.style.paddingLeft = "4px";
-
-            if (radioLogo) radioLogo.classList.remove("playing-glow");
+            btnPlay.title = "Воспроизвести";
+            btnPlay.setAttribute("aria-label", "Воспроизвести");
         } else {
             btnPlay.innerHTML = Icons.pause;
             btnPlay.style.paddingLeft = "0";
-
-            if (radioLogo) radioLogo.classList.add("playing-glow");
+            btnPlay.title = "Пауза";
+            btnPlay.setAttribute("aria-label", "Пауза");
         }
     }
 
@@ -41,7 +44,26 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
         volumeIcon.classList.add('pulse-anim');
     }
 
+    function clearPlayerSource() {
+        cancelPendingPlayback();
+        radioPlayer.pause();
+        radioPlayer.removeAttribute("src");
+        radioPlayer.load();
+        timerDisplay.textContent = "00:00";
+        updatePlayButton();
+    }
+
     btnPlay.addEventListener("click", () => {
+        const state = document.body.dataset.playback;
+
+        // Клик по ▶/❚❚ во время «Подключение…» отменяет запуск:
+        // станция не должна зазвучать против воли пользователя.
+        if (state === "loading") {
+            clearPlayerSource();
+            setPlaybackState("idle");
+            return;
+        }
+
         if (!radioPlayer.src) {
             alert("Сначала выберите радиостанцию из меню!");
             return;
@@ -49,7 +71,15 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
 
         if (radioPlayer.paused) {
             radioPlayer.play().catch(error => {
+                // AbortError/InvalidStateError — штатный результат быстрой паузы или смены источника.
+                if (error && (error.name === "AbortError" || error.name === "InvalidStateError")) {
+                    return;
+                }
+                if (document.body.dataset.playback === "loading") {
+                    return;
+                }
                 console.error("Ошибка воспроизведения:", error);
+                setPlaybackState("error");
             });
         } else {
             radioPlayer.pause();
@@ -57,10 +87,33 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
     });
 
     btnStop.addEventListener("click", () => {
+        const state = document.body.dataset.playback;
+
+        // Стоп во время подключения или после ошибки: отменяем запуск и сбрасываем
+        // неработающий источник, а не показываем «Пауза · нажмите ▶».
+        if (state === "loading" || state === "error" || state === "idle") {
+            if (!radioPlayer.src && state === "idle") {
+                return;
+            }
+            clearPlayerSource();
+            resetSelectedStationUI();
+            setPlaybackState("idle");
+            return;
+        }
+
+        if (!radioPlayer.src) {
+            return;
+        }
+
         radioPlayer.pause();
-        radioPlayer.currentTime = 0;
+        try {
+            radioPlayer.currentTime = 0;
+        } catch (error) {
+            // Живые потоки часто не поддерживают seek — таймер всё равно сбрасываем.
+        }
         timerDisplay.textContent = "00:00";
         updatePlayButton();
+        setPlaybackState("paused");
     });
 
     // v2: заполнение полосы громкости до положения бегунка
@@ -97,7 +150,41 @@ export function initPlayer({ radioPlayer, btnPlay, btnStop, volumeSlider, volume
     });
 
     radioPlayer.addEventListener("play", updatePlayButton);
-    radioPlayer.addEventListener("pause", updatePlayButton);
+
+    // «В эфире» включаем только когда поток реально зазвучал (событие playing).
+    // Во время подключения новой станции статус остаётся «loading» до commit в playback.js.
+    radioPlayer.addEventListener("playing", () => {
+        updatePlayButton();
+        if (document.body.dataset.playback !== "loading") {
+            setPlaybackState("playing");
+        }
+    });
+
+    radioPlayer.addEventListener("pause", () => {
+        updatePlayButton();
+        const state = document.body.dataset.playback;
+        if (state !== "loading" && state !== "error") {
+            setPlaybackState("paused");
+        }
+    });
+
+    radioPlayer.addEventListener("ended", () => {
+        updatePlayButton();
+        if (document.body.dataset.playback === "playing") {
+            setPlaybackState("paused");
+        }
+    });
+
+    radioPlayer.addEventListener("error", () => {
+        updatePlayButton();
+        const state = document.body.dataset.playback;
+        // Ошибку при подключении обрабатывает playback.js (с проверкой актуальности
+        // запроса). Здесь ловим только сбой уже выбранного/играющего потока.
+        if (state === "playing" || state === "paused") {
+            setPlaybackState("error");
+        }
+    });
+
     radioPlayer.addEventListener("volumechange", () => {
         volumeSlider.value = radioPlayer.volume;
         setPlaybackVolume(radioPlayer.volume, radioPlayer.muted);

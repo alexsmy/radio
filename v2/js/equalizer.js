@@ -7,6 +7,7 @@ const frequencyRanges = [
 ];
 
 const levelScaleFactor = 0.8;
+const EMPTY_TRANSFORM = "scaleY(0)";
 
 export function initEqualizer({ radioPlayer, columns, getAnalyser, getAudioContext }) {
     let animationFrameId = null;
@@ -23,7 +24,8 @@ export function initEqualizer({ radioPlayer, columns, getAnalyser, getAudioConte
         columns.forEach((column, index) => {
             if (lastValues[index] === 0) return;
             lastValues[index] = 0;
-            column.style.height = "0%";
+            // scaleY вместо height: столбик растёт только через transform и не вызывает layout.
+            column.style.transform = EMPTY_TRANSFORM;
         });
     }
 
@@ -95,7 +97,7 @@ export function initEqualizer({ radioPlayer, columns, getAnalyser, getAudioConte
             }
 
             lastValues[index] = percent;
-            columns[index].style.height = `${percent.toFixed(1)}%`;
+            columns[index].style.transform = `scaleY(${(percent / 100).toFixed(3)})`;
         }
 
         animationFrameId = window.requestAnimationFrame(updateEqualizer);

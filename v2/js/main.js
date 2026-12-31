@@ -1,17 +1,17 @@
-import { setupAudioAnalyser, getAudioContext, getAnalyser, resumeAudioContext, unlockAudioContext } from "./audio.js?v=20261119";
-import { initEqualizer } from "./equalizer.js?v=20261119";
-import { renderFavorites, loadFavorites, addFavorite, removeFavorite, resetFavorites } from "./favorites.js?v=20261119";
-import { initMenu } from "./menu.js?v=20261119";
-import { initSearch } from "./search.js?v=20261119";
-import { initDynamicBackground, setRandomTheme } from "./theme.js?v=20261119";
-import { initPlayer } from "./player.js?v=20261119";
-import { initInteractions } from "./interactions.js?v=20261119"; // Импорт нового модуля
+import { setupAudioAnalyser, getAudioContext, getAnalyser, resumeAudioContext, unlockAudioContext } from "./audio.js?v=20261231";
+import { initEqualizer } from "./equalizer.js?v=20261231";
+import { renderFavorites, loadFavorites, addFavorite, removeFavorite, resetFavorites } from "./favorites.js?v=20261231";
+import { initMenu } from "./menu.js?v=20261231";
+import { initSearch } from "./search.js?v=20261231";
+import { initDynamicBackground, setRandomTheme } from "./theme.js?v=20261231";
+import { initPlayer } from "./player.js?v=20261231";
+import { initInteractions } from "./interactions.js?v=20261231";
 
 const openMenu = document.getElementById("open-menu");
 const radioMenu = document.getElementById("radio-menu");
 const radioPlayer = document.getElementById("radio-player");
 const body = document.body;
-const columns = document.querySelectorAll('.column div');
+const columns = document.querySelectorAll(".equalizer .column > div");
 const radioLogo = document.getElementById("radio-logo");
 const searchButton = document.getElementById("search-button");
 const searchModal = document.getElementById("search-modal");
@@ -48,8 +48,7 @@ initPlayer({
     btnStop,
     volumeSlider,
     volumeIcon,
-    timerDisplay,
-    radioLogo // Передаем логотип для управления свечением
+    timerDisplay
 });
 
 initMenu({
@@ -69,20 +68,22 @@ radioPlayer.addEventListener("error", () => {
     console.error("Ошибка воспроизведения аудио");
 });
 
-radioPlayer.addEventListener('play', () => {
-    resumeAudioContext();
+radioPlayer.addEventListener("play", () => {
+    resumeAudioContext().catch((error) => {
+        console.warn("AudioContext resume failed:", error);
+    });
 });
 
 // Глобальный обработчик для "разблокировки" AudioContext на iOS при первом взаимодействии
 function handleFirstInteraction() {
     unlockAudioContext();
     // Удаляем обработчики после первого срабатывания
-    document.removeEventListener('click', handleFirstInteraction);
-    document.removeEventListener('touchstart', handleFirstInteraction);
+    document.removeEventListener("click", handleFirstInteraction);
+    document.removeEventListener("touchstart", handleFirstInteraction);
 }
 
-document.addEventListener('click', handleFirstInteraction);
-document.addEventListener('touchstart', handleFirstInteraction);
+document.addEventListener("click", handleFirstInteraction);
+document.addEventListener("touchstart", handleFirstInteraction);
 
 initSearch({
     searchButton,
@@ -98,7 +99,6 @@ initSearch({
     removeFavorite,
     renderFavorites: () => renderFavorites(radioMenu),
     resetFavorites: () => resetFavorites(radioMenu),
-    // Новые зависимости для Task 3 (Воспроизведение из поиска)
     radioLogo,
     openMenu,
     startEqualizer,

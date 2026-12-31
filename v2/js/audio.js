@@ -162,6 +162,7 @@ function waitForMediaReady(mediaElement, timeoutMs = 2200) {
             mediaElement.removeEventListener("loadedmetadata", onReady);
             mediaElement.removeEventListener("loadeddata", onReady);
             mediaElement.removeEventListener("canplay", onReady);
+            mediaElement.removeEventListener("error", onReady);
             if (timeoutId) {
                 clearTimeout(timeoutId);
             }
@@ -174,6 +175,9 @@ function waitForMediaReady(mediaElement, timeoutMs = 2200) {
         mediaElement.addEventListener("loadedmetadata", onReady, { once: true });
         mediaElement.addEventListener("loadeddata", onReady, { once: true });
         mediaElement.addEventListener("canplay", onReady, { once: true });
+        // Ошибка сети/потока не должна ждать полный таймаут: сразу отдаём управление
+        // в playback.js, где play() завершится ошибкой и статус станет «error».
+        mediaElement.addEventListener("error", onReady, { once: true });
 
         const timeoutId = window.setTimeout(() => {
             finish();
